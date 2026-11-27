@@ -20,7 +20,7 @@ export async function runFreshSeed(dataSource: DataSource, logger: Logger): Prom
   logger.log('   BẮT ĐẦU XÓA SẠCH VÀ TÁI TẠO TOÀN BỘ CƠ SỞ DỮ LIỆU IMS        ');
   logger.log('================================================================');
 
-  logger.log('-> Đang dọn dẹp (TRUNCATE CASCADE) toàn bộ các bảng dữ liệu cũ...');
+  logger.log('-> Đang dọn dẹp toàn bộ bảng dữ liệu cũ (giữ nguyên tài khoản admin)...');
   await dataSource.query(`
     TRUNCATE TABLE 
       notifications,
@@ -39,11 +39,11 @@ export async function runFreshSeed(dataSource: DataSource, logger: Logger): Prom
       customers,
       suppliers,
       categories,
-      units,
-      users
+      units
     CASCADE;
   `);
-  logger.log('-> Dọn dẹp hoàn tất 100%! Cơ sở dữ liệu đã trở về trạng thái sạch.');
+  await dataSource.query(`DELETE FROM users WHERE username <> 'admin';`);
+  logger.log('-> Dọn dẹp hoàn tất! Tài khoản admin được giữ nguyên trạng thái cũ.');
 
   logger.log('-> Bước 1/13: Seed Người dùng & Quyền hạn (Admin, Manager, Staff)...');
   await seedUsers(dataSource, logger);

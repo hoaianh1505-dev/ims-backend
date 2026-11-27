@@ -1,11 +1,19 @@
 import { DataSource } from 'typeorm';
 import { Logger } from '@nestjs/common';
 import { AuditLogEntity } from '../modules/audit-logs/entities/audit-log.entity';
-import { UserEntity } from '../modules/users/entities/user.entity';
+import { UserEntity, UserRole } from '../modules/users/entities/user.entity';
 import { runStandaloneSeed } from './seed.helper';
 
 export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Promise<AuditLogEntity[]> {
   const auditRepo = dataSource.getRepository(AuditLogEntity);
+
+  // Tránh nhân bản nhật ký mỗi khi server khởi động lại
+  const existingCount = await auditRepo.count();
+  if (existingCount > 0) {
+    logger.log(`-> Đã có ${existingCount} bản ghi Nhật ký hệ thống, bỏ qua seed trùng lặp.`);
+    return [];
+  }
+
   const userRepo = dataSource.getRepository(UserEntity);
   const users = await userRepo.find();
 
@@ -14,9 +22,9 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
     return [];
   }
 
-  const admin = users[0];
-  const manager = users.find((u) => u.role === 'MANAGER') || admin;
-  const staff = users.find((u) => u.role === 'STAFF') || admin;
+  const admin = users.find((u) => u.username === 'admin' || u.role === UserRole.ADMIN) || users[0];
+  const manager = users.find((u) => u.username === 'manager_hn' || u.role === UserRole.MANAGER) || admin;
+  const staff = users.find((u) => u.username === 'staff_hn01' || u.role === UserRole.STAFF) || admin;
 
   const now = Date.now();
   const dayMs = 24 * 3600 * 1000;
@@ -28,7 +36,7 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       entity_name: 'Auth',
       entity_id: admin.id,
       details: { username: admin.username, method: 'JWT_LOGIN', status: 'SUCCESS' },
-      ip_address: '127.0.0.1',
+      ip_address: '103.142.26.18',
       created_at: new Date(now - 5 * dayMs),
     },
     {
@@ -62,9 +70,9 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       user_id: admin.id,
       action: 'CREATE_CUSTOMER',
       entity_name: 'Customer',
-      entity_id: 'CUST-001',
-      details: { name: 'Công ty CP Thương mại Dịch vụ Phong Vũ', phone: '02873006666' },
-      ip_address: '127.0.0.1',
+      entity_id: 'CUST-HA-NOI-01',
+      details: { name: 'Công ty Cổ phần Tin học Bách Khoa (BK Tech)', phone: '02438681122' },
+      ip_address: '103.142.26.18',
       created_at: new Date(now - 3 * dayMs),
     },
     {
@@ -72,7 +80,7 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       action: 'CREATE_STOCK_EXPORT',
       entity_name: 'StockTransaction',
       entity_id: 'OUT-2026-001',
-      details: { reference_no: 'OUT-2026-001', type: 'EXPORT', recipient: 'Phong Vũ Retail', items_count: 3 },
+      details: { reference_no: 'OUT-2026-001', type: 'EXPORT', recipient: 'BK Tech', items_count: 3 },
       ip_address: '192.168.1.105',
       created_at: new Date(now - 3 * dayMs + 4 * 3600 * 1000),
     },
@@ -81,7 +89,7 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       action: 'STOCKTAKING_START',
       entity_name: 'StocktakingSession',
       entity_id: 'ST-2026-001',
-      details: { code: 'ST-2026-001', warehouse: 'Kho Tổng Hà Nội', title: 'Kiểm kê định kỳ tháng 11' },
+      details: { code: 'ST-2026-001', warehouse: 'Kho Tổng Hà Nội (Long Biên)', title: 'Kiểm kê định kỳ tháng 11' },
       ip_address: '192.168.1.102',
       created_at: new Date(now - 2 * dayMs),
     },
@@ -90,7 +98,7 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       action: 'STOCKTAKING_COMPLETE',
       entity_name: 'StocktakingSession',
       entity_id: 'ST-2026-001',
-      details: { code: 'ST-2026-001', diff_quantity: -2, diff_amount: -2400000, status: 'COMPLETED' },
+      details: { code: 'ST-2026-001', status: 'COMPLETED' },
       ip_address: '192.168.1.102',
       created_at: new Date(now - 2 * dayMs + 5 * 3600 * 1000),
     },
@@ -99,8 +107,8 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       action: 'AI_ASSISTANT_QUERY',
       entity_name: 'Assistant',
       entity_id: 'GEMINI_ENGINE',
-      details: { prompt: 'Mặt hàng nào đang có số lượng tồn kho nhiều nhất?', tool: 'get_top_inventory_products' },
-      ip_address: '127.0.0.1',
+      details: { prompt: 'Mặt hàng nào đang có số lượng tồn kho thấp cần nhập bổ sung?' },
+      ip_address: '103.142.26.18',
       created_at: new Date(now - 1 * dayMs),
     },
     {
@@ -108,8 +116,8 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
       action: 'UPDATE_PROFILE',
       entity_name: 'User',
       entity_id: admin.id,
-      details: { username: admin.username, field: 'avatar', status: 'UPDATED' },
-      ip_address: '127.0.0.1',
+      details: { username: admin.username, field: 'profile', status: 'UPDATED' },
+      ip_address: '103.142.26.18',
       created_at: new Date(now - 4 * 3600 * 1000),
     },
   ];
@@ -122,11 +130,10 @@ export async function seedAuditLogs(dataSource: DataSource, logger: Logger): Pro
     savedLogs.push(saved);
   }
 
-  logger.log(`-> Đã tạo ${savedLogs.length} bản ghi Nhật ký hệ thống (Audit Logs) từ ngày 16 - 21/11.`);
+  logger.log(`-> Đã tạo ${savedLogs.length} bản ghi Nhật ký hệ thống (Audit Logs).`);
   return savedLogs;
 }
 
 if (require.main === module) {
   runStandaloneSeed(seedAuditLogs, 'AuditLogsSeed');
 }
-

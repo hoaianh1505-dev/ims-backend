@@ -24,8 +24,14 @@ export async function seedStocktaking(dataSource: DataSource, logger: Logger): P
     return [];
   }
 
-  const adminUser = users.find((u) => u.role === UserRole.ADMIN) || users[0];
+  const adminUser = users.find((u) => u.username === 'admin' || u.role === UserRole.ADMIN) || users[0];
   const managerUser = users.find((u) => u.role === UserRole.MANAGER) || adminUser;
+
+  const p0 = products[0];
+  const p1 = products[1 % products.length];
+  const p2 = products[2 % products.length];
+  const p3 = products[3 % products.length];
+  const p4 = products[4 % products.length];
 
   const sampleSessions = [
     {
@@ -38,23 +44,63 @@ export async function seedStocktaking(dataSource: DataSource, logger: Logger): P
       completed_at: new Date(Date.now() - 3 * 24 * 3600 * 1000),
       note: 'Đã hoàn tất kiểm kê thực tế tại các kệ kho. Chênh lệch đã được đối soát và cân bằng tồn kho.',
       items: [
-        { product_id: products[0].id, system_quantity: 50, counted_quantity: 50, diff_quantity: 0, diff_amount: 0 },
-        { product_id: products[1 % products.length].id, system_quantity: 80, counted_quantity: 78, diff_quantity: -2, diff_amount: -2400000 },
-        { product_id: products[2 % products.length].id, system_quantity: 30, counted_quantity: 31, diff_quantity: 1, diff_amount: 4200000 },
+        {
+          product_id: p0.id,
+          system_quantity: 50,
+          counted_quantity: 50,
+          diff_quantity: 0,
+          unit_cost: Number(p0.cost_price || 0),
+          diff_amount: 0,
+          note: 'Khớp số liệu',
+        },
+        {
+          product_id: p1.id,
+          system_quantity: 40,
+          counted_quantity: 39,
+          diff_quantity: -1,
+          unit_cost: Number(p1.cost_price || 0),
+          diff_amount: -1 * Number(p1.cost_price || 0),
+          note: 'Thiếu 1 sản phẩm đang chờ kiểm tra phiếu xuất',
+        },
+        {
+          product_id: p2.id,
+          system_quantity: 20,
+          counted_quantity: 21,
+          diff_quantity: 1,
+          unit_cost: Number(p2.cost_price || 0),
+          diff_amount: 1 * Number(p2.cost_price || 0),
+          note: 'Dư 1 sản phẩm hàng hoàn trả chưa nhập lại kệ',
+        },
       ],
     },
     {
       code: 'ST-2026-002',
-      title: 'Kiểm tra đột xuất số lượng tồn kho ngành Thiết bị ngoại vi',
+      title: 'Kiểm kê đột xuất khu vực linh kiện & ngoại vi - Kho Cầu Giấy',
       warehouse_id: warehouses[1 % warehouses.length].id,
       status: StocktakingStatus.IN_PROGRESS,
       created_by_user_id: managerUser.id,
       completed_by_user_id: null,
       completed_at: null,
-      note: 'Đang tiến hành đếm số lượng thực tế tại khu vực kệ A1 và A2.',
+      note: 'Đang tiến hành kiểm đếm thực tế tại kệ CG-01 và CG-02.',
       items: [
-        { product_id: products[3 % products.length].id, system_quantity: 120, counted_quantity: null, diff_quantity: 0, diff_amount: 0 },
-        { product_id: products[4 % products.length].id, system_quantity: 65, counted_quantity: null, diff_quantity: 0, diff_amount: 0 },
+        {
+          product_id: p3.id,
+          system_quantity: 35,
+          counted_quantity: 35,
+          diff_quantity: 0,
+          unit_cost: Number(p3.cost_price || 0),
+          diff_amount: 0,
+          note: null,
+        },
+        {
+          product_id: p4.id,
+          system_quantity: 25,
+          counted_quantity: 25,
+          diff_quantity: 0,
+          unit_cost: Number(p4.cost_price || 0),
+          diff_amount: 0,
+          note: null,
+        },
       ],
     },
   ];
@@ -93,7 +139,9 @@ export async function seedStocktaking(dataSource: DataSource, logger: Logger): P
           system_quantity: itemData.system_quantity,
           counted_quantity: itemData.counted_quantity,
           diff_quantity: itemData.diff_quantity,
+          unit_cost: itemData.unit_cost,
           diff_amount: itemData.diff_amount,
+          note: itemData.note,
         });
         await itemRepo.save(item);
       }
@@ -108,4 +156,3 @@ export async function seedStocktaking(dataSource: DataSource, logger: Logger): P
 if (require.main === module) {
   runStandaloneSeed(seedStocktaking, 'StocktakingSeed');
 }
-

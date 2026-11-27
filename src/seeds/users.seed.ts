@@ -12,63 +12,63 @@ export async function seedUsers(dataSource: DataSource, logger: Logger): Promise
   const usersData: Array<Partial<UserEntity>> = [
     {
       username: 'admin',
-      display_name: 'Super Administrator',
+      display_name: 'Quản trị viên hệ thống',
       email: 'admin@ims.com',
-      phone: '0900000001',
+      phone: '0901000001',
       role: UserRole.ADMIN,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'manager_hn',
-      display_name: 'Nguyễn Văn Quản Lý (Miền Bắc)',
-      email: 'manager.hn@ims.com',
-      phone: '0900000002',
+      display_name: 'Nguyễn Minh Đức',
+      email: 'duc.nguyen@ims-tech.vn',
+      phone: '0912348901',
       role: UserRole.MANAGER,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'manager_hcm',
-      display_name: 'Trần Thị Giám Sát (Miền Nam)',
-      email: 'manager.hcm@ims.com',
-      phone: '0900000003',
+      display_name: 'Trần Ngọc Lan',
+      email: 'lan.tran@ims-tech.vn',
+      phone: '0908456123',
       role: UserRole.MANAGER,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'staff_hn01',
-      display_name: 'Lê Hoàng Nam (Thủ kho Long Biên)',
-      email: 'nam.le@ims.com',
-      phone: '0900000004',
+      display_name: 'Lê Hoàng Nam',
+      email: 'nam.le@ims-tech.vn',
+      phone: '0973124568',
       role: UserRole.STAFF,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'staff_hn02',
-      display_name: 'Phạm Quốc Bảo (Kho Cầu Giấy)',
-      email: 'bao.pham@ims.com',
-      phone: '0900000005',
+      display_name: 'Phạm Quốc Bảo',
+      email: 'bao.pham@ims-tech.vn',
+      phone: '0984561239',
       role: UserRole.STAFF,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'staff_hcm01',
-      display_name: 'Vũ Minh Tuấn (Thủ kho Tân Tạo)',
-      email: 'tuan.vu@ims.com',
-      phone: '0900000006',
+      display_name: 'Vũ Minh Tuấn',
+      email: 'tuan.vu@ims-tech.vn',
+      phone: '0938741256',
       role: UserRole.STAFF,
       is_active: true,
       must_change_password: false,
     },
     {
       username: 'staff_dn01',
-      display_name: 'Đặng Thu Thảo (Kho Đà Nẵng)',
-      email: 'thao.dang@ims.com',
-      phone: '0900000007',
+      display_name: 'Đặng Thu Thảo',
+      email: 'thao.dang@ims-tech.vn',
+      phone: '0905612348',
       role: UserRole.STAFF,
       is_active: true,
       must_change_password: false,
@@ -85,9 +85,14 @@ export async function seedUsers(dataSource: DataSource, logger: Logger): Promise
         password: defaultPassword,
       });
       await userRepo.save(existing);
-      logger.log(`+ Tạo người dùng: ${existing.username} (${existing.role})`);
+      logger.log(`+ Tạo người dùng: ${existing.username} - ${existing.display_name} (${existing.role})`);
+    } else if (u.username === 'admin') {
+      // Giữ nguyên thông tin, mật khẩu và avatar hiện tại của tài khoản admin
+      logger.log(`= Giữ nguyên tài khoản admin hiện tại (${existing.display_name})`);
     } else {
       existing.display_name = u.display_name || existing.display_name;
+      existing.email = u.email || existing.email;
+      existing.phone = u.phone || existing.phone;
       existing.role = u.role || existing.role;
       existing.must_change_password = false;
       await userRepo.save(existing);
@@ -102,4 +107,3 @@ export async function seedUsers(dataSource: DataSource, logger: Logger): Promise
 if (require.main === module) {
   runStandaloneSeed(seedUsers, 'UsersSeed');
 }
-

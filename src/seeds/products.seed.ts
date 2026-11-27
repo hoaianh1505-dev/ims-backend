@@ -80,7 +80,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
     categoryName: 'Linh kiện máy tính',
     unitName: 'Cái',
     supplierCode: 'SUP-MAIHOANG',
-    description: 'Card đồ họa quốc dân thế hệ 40 series, 2 quạt TORX 4.0 mát mẻ, tiết kiệm điện.',
+    description: 'Card đồ họa GeForce RTX 4060 8GB GDDR6, 2 quạt TORX 4.0, hỗ trợ DLSS 3.',
   },
   {
     name: 'Mainboard ASUS ROG MAXIMUS Z790 HERO DDR5',
@@ -228,7 +228,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
     categoryName: 'Thiết bị ngoại vi',
     unitName: 'Chiếc',
     supplierCode: 'SUP-VIETSON',
-    description: 'Tai nghe chống ồn khử tạp âm số 1 thị trường, 8 micro AI đàm thoại, pin 30 giờ liên tục.',
+    description: 'Tai nghe chống ồn chủ động ANC, 8 micro đàm thoại, thời lượng pin lên đến 30 giờ.',
   },
   {
     name: 'Webcam Logitech Brio 4K Ultra HD RightLight 3',
@@ -380,7 +380,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
     categoryName: 'Laptop & Máy tính đồng bộ',
     unitName: 'Chiếc',
     supplierCode: 'SUP-FPT',
-    description: 'Ultrabook doanh nhân siêu sang trọng vỏ nhôm CNC nguyên khối, phím bấm cảm ứng, màn hình vô cực InfinityEdge.',
+    description: 'Ultrabook doanh nhân vỏ nhôm CNC, màn hình 13.4 inch FHD+ viền mỏng InfinityEdge.',
   },
   {
     name: 'Laptop Lenovo ThinkPad T14 Gen 4 Ryzen 7 PRO 7840U 32GB 1TB SSD',
@@ -392,7 +392,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
     categoryName: 'Laptop & Máy tính đồng bộ',
     unitName: 'Chiếc',
     supplierCode: 'SUP-DGW',
-    description: 'Laptop độ bền tiêu chuẩn quân đội MIL-STD 810H, bàn phím gõ êm số 1 thế giới, bảo mật vân tay và TPM 2.0.',
+    description: 'Laptop doanh nghiệp đạt chuẩn độ bền MIL-STD 810H, bảo mật vân tay và chip TPM 2.0.',
   },
   {
     name: 'Máy trạm đồng bộ Dell Precision 3660 Tower i7 13700 32GB 1TB RTX A2000',
@@ -409,7 +409,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
 
   // --- 8. THIẾT BỊ VĂN PHÒNG & IN ẤN ---
   {
-    name: 'Máy in laser trắng đen Canon LBP2900 Huyền Thoại',
+    name: 'Máy in laser trắng đen Canon LBP2900',
     sku: 'PRI-CANON-2900',
     barcode12: '893600800001',
     cost_price: 3850000,
@@ -418,7 +418,7 @@ export const PRODUCTS_SEED_DATA: SeedProductItem[] = [
     categoryName: 'Thiết bị văn phòng & In ấn',
     unitName: 'Chiếc',
     supplierCode: 'SUP-DGW',
-    description: 'Máy in laser A4 bán chạy nhất Việt Nam, cartridge mực to in bền bỉ, dễ dàng thay thế linh kiện.',
+    description: 'Máy in laser đơn năng khổ A4, tốc độ 12 trang/phút, hộp mực 303 dung lượng lớn.',
   },
   {
     name: 'Máy in đa chức năng HP LaserJet Pro MFP M236dw (In, Scan, Copy 2 mặt tự động Wi-Fi)',

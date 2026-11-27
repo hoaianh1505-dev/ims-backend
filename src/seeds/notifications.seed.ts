@@ -3,11 +3,19 @@ import { Logger } from '@nestjs/common';
 import { NotificationEntity } from '../modules/notifications/entities/notification.entity';
 import { NotificationType } from '../modules/notifications/enums/notification-type.enum';
 import { NotificationSeverity } from '../modules/notifications/enums/notification-severity.enum';
-import { UserEntity } from '../modules/users/entities/user.entity';
+import { UserEntity, UserRole } from '../modules/users/entities/user.entity';
 import { runStandaloneSeed } from './seed.helper';
 
 export async function seedNotifications(dataSource: DataSource, logger: Logger): Promise<NotificationEntity[]> {
   const notifRepo = dataSource.getRepository(NotificationEntity);
+
+  // Tránh nhân bản thông báo mỗi khi server khởi động lại
+  const existingCount = await notifRepo.count();
+  if (existingCount > 0) {
+    logger.log(`-> Đã có ${existingCount} thông báo trong hệ thống, bỏ qua seed trùng lặp.`);
+    return [];
+  }
+
   const userRepo = dataSource.getRepository(UserEntity);
   const users = await userRepo.find();
 
@@ -16,7 +24,7 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
     return [];
   }
 
-  const admin = users[0];
+  const admin = users.find((u) => u.username === 'admin' || u.role === UserRole.ADMIN) || users[0];
   const now = Date.now();
   const hourMs = 3600 * 1000;
 
@@ -42,7 +50,7 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
     {
       user_id: admin.id,
       title: 'Đơn mua hàng PO-2026-002 đã được duyệt',
-      message: 'Quản lý kho đã phê duyệt đơn mua hàng #PO-2026-002 (Nhà cung cấp DGW Digiworld). Dự kiến giao hàng trong 2 ngày tới.',
+      message: 'Quản lý kho đã phê duyệt đơn mua hàng #PO-2026-002 (Nhà cung cấp Digiworld). Dự kiến giao hàng trong 2 ngày tới.',
       type: NotificationType.STOCK_TRANSACTION,
       severity: NotificationSeverity.INFO,
       is_read: true,
@@ -52,7 +60,7 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
     {
       user_id: admin.id,
       title: 'Hoàn tất kiểm kê kho định kỳ',
-      message: 'Phiên kiểm kê #ST-2026-001 tại Kho Tổng Hà Nội đã hoàn thành với tỷ lệ chính xác số liệu đạt 98.7%.',
+      message: 'Phiên kiểm kê #ST-2026-001 tại Kho Tổng Hà Nội (Long Biên) đã hoàn thành và cân bằng tồn kho.',
       type: NotificationType.SYSTEM,
       severity: NotificationSeverity.SUCCESS,
       is_read: true,
@@ -61,8 +69,8 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
     },
     {
       user_id: admin.id,
-      title: 'Thông báo sao lưu cơ sở dữ liệu định kỳ',
-      message: 'Sao lưu tự động cơ sở dữ liệu PostgreSQL lên đám mây AWS S3 đã được thực thi thành công vào lúc 00:00.',
+      title: 'Sao lưu cơ sở dữ liệu định kỳ',
+      message: 'Sao lưu tự động cơ sở dữ liệu PostgreSQL đã hoàn tất thành công lúc 00:00.',
       type: NotificationType.SYSTEM,
       severity: NotificationSeverity.INFO,
       is_read: true,
@@ -86,4 +94,3 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
 if (require.main === module) {
   runStandaloneSeed(seedNotifications, 'NotificationsSeed');
 }
-

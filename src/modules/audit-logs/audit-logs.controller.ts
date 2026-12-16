@@ -5,7 +5,10 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  Sse,
+  MessageEvent,
 } from '@nestjs/common';
+import { Observable } from 'rxjs';
 import {
   ApiTags,
   ApiOperation,
@@ -25,6 +28,15 @@ import { UserRole } from '../users/entities/user.entity';
 @Controller('audit-logs')
 export class AuditLogsController {
   constructor(private readonly auditLogsService: AuditLogsService) {}
+
+  @Sse('stream')
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({
+    summary: 'Real-time Server-Sent Events (SSE) stream for live audit logs',
+  })
+  stream(): Observable<MessageEvent> {
+    return this.auditLogsService.getStream();
+  }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.MANAGER)

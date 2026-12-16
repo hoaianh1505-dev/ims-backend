@@ -10,6 +10,7 @@ import jwtConfig from './config/jwt.config';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
 import { DatabaseBootstrapService } from './common/services/database-bootstrap.service';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -102,6 +103,10 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditLogInterceptor,
     },
   ],
 })

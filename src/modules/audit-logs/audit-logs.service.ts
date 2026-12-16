@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, MessageEvent } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Subject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { AuditLogEntity } from './entities/audit-log.entity';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { FilterAuditLogDto } from './dto/filter-audit-log.dto';
@@ -8,11 +10,24 @@ import { FilterAuditLogDto } from './dto/filter-audit-log.dto';
 @Injectable()
 export class AuditLogsService {
   private readonly logger = new Logger(AuditLogsService.name);
+  private readonly auditLogSubject = new Subject<AuditLogEntity>();
 
   constructor(
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepo: Repository<AuditLogEntity>,
   ) {}
+
+  getStream(): Observable<MessageEvent> {
+    return this.auditLogSubject.asObservable().pipe(
+      map(
+        (log) =>
+          ({
+            data: log,
+            type: 'audit_log',
+          }) as MessageEvent,
+      ),
+    );
+  }
 
   async recordLog(dto: CreateAuditLogDto): Promise<AuditLogEntity | null> {
     try {
@@ -24,7 +39,29 @@ export class AuditLogsService {
         details: dto.details || null,
         ip_address: dto.ip_address || null,
       });
-      return await this.auditLogRepo.save(log);
+      const saved = await this.auditLogRepo.save(log);
+
+      // Nạp đầy đủ thông tin người thực hiện và phát realtime qua SSE stream
+      try {
+        const hydrated = await this.auditLogRepo
+          .createQueryBuilder('log')
+          .leftJoin('log.user', 'user')
+          .addSelect([
+            'user.id',
+            'user.username',
+            'user.display_name',
+            'user.role',
+            'user.avatar',
+          ])
+          .where('log.id = :id', { id: saved.id })
+          .getOne();
+
+        this.auditLogSubject.next(hydrated || saved);
+      } catch (emitErr) {
+        this.logger.warn(`Không thể emit SSE audit log: ${emitErr}`);
+      }
+
+      return saved;
     } catch (error) {
       this.logger.error('Không thể lưu audit log:', error instanceof Error ? error.stack : error);
       return null;

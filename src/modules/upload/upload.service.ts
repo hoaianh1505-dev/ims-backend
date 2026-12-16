@@ -14,7 +14,7 @@ export class UploadService {
 
   constructor() {
     this.region = process.env.AWS_REGION || 'ap-southeast-2';
-    this.bucket = process.env.AWS_S3_BUCKET || 'cloudstudy-2026';
+    this.bucket = process.env.AWS_S3_BUCKET || 'ims-warehouse-2026-media';
 
     this.s3Client = new S3Client({
       region: this.region,

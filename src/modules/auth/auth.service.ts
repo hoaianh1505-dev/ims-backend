@@ -130,7 +130,9 @@ export class AuthService {
   }
 
   async getProfile(userId: string) {
-    return this.usersService.findOne(userId);
+    const user = await this.usersService.findOne(userId);
+    const { password: _password, ...safeUser } = user;
+    return safeUser;
   }
 }
 

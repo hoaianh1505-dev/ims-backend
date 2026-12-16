@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { runAllSeeds } from '../../seeds/all.seed';
 import { runFreshSeed } from '../../seeds/fresh.seed';
 
+const CURRENT_SEED_VERSION = 'SEED_V2_LIVE_CHARTS';
+
 @Injectable()
 export class DatabaseBootstrapService implements OnApplicationBootstrap {
   private readonly logger = new Logger('DatabaseBootstrap');
@@ -11,29 +13,34 @@ export class DatabaseBootstrapService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap() {
     try {
-      // Kiểm tra nếu DB production vẫn còn dữ liệu seed cũ (tên giả hoặc audit_logs bị nhân bản)
-      // thì tự động dọn sạch (giữ nguyên admin) và seed lại đúng 1 lần duy nhất.
-      const legacyUsers = await this.dataSource
-        .query(
-          `SELECT 1 FROM users WHERE display_name LIKE '%Quản Lý (%' OR display_name LIKE '%Giám Sát (%' OR display_name LIKE '%(Thủ kho%' LIMIT 1`,
-        )
-        .catch(() => []);
+      // Bảng theo dõi phiên bản seed để đảm bảo nâng cấp dữ liệu mẫu chuẩn chỉ chạy ĐÚNG 1 LẦN duy nhất,
+      // tuyệt đối không bao giờ xóa dữ liệu thực tế của người dùng ở các lần khởi động lại sau này.
+      await this.dataSource.query(`
+        CREATE TABLE IF NOT EXISTS system_seed_meta (
+          version VARCHAR(64) PRIMARY KEY,
+          applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
 
-      const auditCountRows = await this.dataSource
-        .query(`SELECT COUNT(*)::int AS count FROM audit_logs`)
-        .catch(() => [{ count: 0 }]);
+      const appliedRows = await this.dataSource.query(
+        `SELECT 1 FROM system_seed_meta WHERE version = $1 LIMIT 1`,
+        [CURRENT_SEED_VERSION],
+      );
 
-      const auditCount = Number(auditCountRows?.[0]?.count || 0);
-
-      if (legacyUsers.length > 0 || auditCount > 50) {
+      if (appliedRows.length === 0) {
         this.logger.warn(
-          `Phát hiện dữ liệu seed cũ (legacyUsers=${legacyUsers.length}, auditLogs=${auditCount}). Tự động reset DB (giữ nguyên admin) và seed lại dữ liệu chuẩn...`,
+          `Chưa áp dụng phiên bản dữ liệu mẫu ${CURRENT_SEED_VERSION}. Tự động làm mới dữ liệu chuẩn (giữ nguyên tài khoản admin) với lịch sử 30 ngày đến hôm nay...`,
         );
         await runFreshSeed(this.dataSource, this.logger);
+        await this.dataSource.query(
+          `INSERT INTO system_seed_meta (version) VALUES ($1) ON CONFLICT (version) DO NOTHING`,
+          [CURRENT_SEED_VERSION],
+        );
+        this.logger.log(`Đã đánh dấu hoàn tất phiên bản seed ${CURRENT_SEED_VERSION}.`);
         return;
       }
 
-      this.logger.log('Tự động kiểm tra và seed dữ liệu mẫu khởi động hệ thống...');
+      this.logger.log('Tự động kiểm tra và đồng bộ dữ liệu khởi động hệ thống...');
       await runAllSeeds(this.dataSource, this.logger);
     } catch (error) {
       this.logger.error('Lỗi khi tự động kiểm tra seed dữ liệu:', error);

@@ -15,8 +15,8 @@ export async function seedInventory(
   const warehouseRepo = dataSource.getRepository(WarehouseEntity);
   const locationRepo = dataSource.getRepository(WarehouseLocationEntity);
 
-  const products = await productRepo.find();
-  const warehouses = await warehouseRepo.find();
+  const products = await productRepo.find({ order: { sku: 'ASC' } });
+  const warehouses = await warehouseRepo.find({ order: { code: 'ASC' } });
   const locations = await locationRepo.find();
 
   if (products.length === 0 || warehouses.length === 0) {
@@ -24,73 +24,77 @@ export async function seedInventory(
     return [];
   }
 
-  const hnMainWh = warehouses.find((w) => w.code === 'WH-HN-01') || warehouses[0];
-  const hnBranchWh = warehouses.find((w) => w.code === 'WH-HN-02') || warehouses[1];
-  const hcmMainWh = warehouses.find((w) => w.code === 'WH-HCM-01') || warehouses[2];
-  const hcmBranchWh = warehouses.find((w) => w.code === 'WH-HCM-02') || warehouses[3];
-  const dnWh = warehouses.find((w) => w.code === 'WH-DN-01') || warehouses[4];
+  const byCode = (code: string, fallbackIdx = 0) =>
+    warehouses.find((w) => w.code === code) || warehouses[fallbackIdx % warehouses.length];
 
-  // Lấy các vị trí kệ thuộc Kho Tổng HN & HCM
-  const hnLocations = locations.filter((l) => l.warehouse_id === hnMainWh.id);
-  const hcmLocations = locations.filter((l) => l.warehouse_id === hcmMainWh.id);
+  const whHn1 = byCode('WH-HN-01', 0);
+  const whHn2 = byCode('WH-HN-02', 1);
+  const whHn3 = byCode('WH-HN-03', 2);
+  const whHcm1 = byCode('WH-HCM-01', 3);
+  const whHcm2 = byCode('WH-HCM-02', 4);
+  const whHcm3 = byCode('WH-HCM-03', 5);
+  const whDn = byCode('WH-DN-01', 6);
+  const whHp = byCode('WH-HP-01', 7);
+  const whCt = byCode('WH-CT-01', 8);
+
+  const locationsByWh = new Map<string, WarehouseLocationEntity[]>();
+  for (const loc of locations) {
+    const arr = locationsByWh.get(loc.warehouse_id) || [];
+    arr.push(loc);
+    locationsByWh.set(loc.warehouse_id, arr);
+  }
+
+  const pickLoc = (whId: string, idx: number): string | null => {
+    const arr = locationsByWh.get(whId);
+    if (!arr || arr.length === 0) return null;
+    return arr[idx % arr.length].id;
+  };
 
   const savedInventory: InventoryEntity[] = [];
 
   for (let i = 0; i < products.length; i++) {
     const prod = products[i];
+    const threshold = Math.max(4, Number(prod.low_stock_threshold || 10));
 
-    // Xác định kịch bản tồn kho để UI có đủ 3 trạng thái: Đủ hàng, Sắp hết, Hết hàng
-    // - Mặt hàng index 0, 1: Hết hàng hoàn toàn (0 tồn kho ở tất cả các kho)
-    // - Mặt hàng index 2, 3, 4: Sắp hết (tồn kho dưới ngưỡng low_stock_threshold)
-    // - Các mặt hàng còn lại: Đủ hàng dồi dào
-    const isOutOfStockScenario = i === 0 || i === 1;
-    const isLowStockScenario = i >= 2 && i <= 4;
+    // Phân bổ 3 kịch bản thực tế cho Dashboard KPI & Cảnh báo tồn thấp:
+    // - 2 sản phẩm đầu: Hết hàng (OUT_OF_STOCK = 0)
+    // - 4 sản phẩm tiếp theo: Sắp hết hàng (LOW_STOCK <= threshold)
+    // - Các sản phẩm còn lại: Đủ hàng phân bổ đều qua cả 9 kho toàn quốc
+    const isOutOfStock = i === 0 || i === 1;
+    const isLowStock = i >= 2 && i <= 5;
 
-    const locHn = hnLocations.length > 0 ? hnLocations[i % hnLocations.length].id : null;
-    const locHcm = hcmLocations.length > 0 ? hcmLocations[i % hcmLocations.length].id : null;
-
-    let qtyHnMain = 0;
-    let qtyHnBranch = 0;
-    let qtyHcmMain = 0;
-    let qtyHcmBranch = 0;
-    let qtyDn = 0;
-
-    if (isOutOfStockScenario) {
-      qtyHnMain = 0;
-      qtyHnBranch = 0;
-      qtyHcmMain = 0;
-      qtyHcmBranch = 0;
-      qtyDn = 0;
-    } else if (isLowStockScenario) {
-      // Tổng tồn kho chỉ 2-3 chiếc (nhỏ hơn threshold 4-10)
-      qtyHnMain = 2;
-      qtyHnBranch = 0;
-      qtyHcmMain = 1;
-      qtyHcmBranch = 0;
-      qtyDn = 0;
-    } else {
-      // Đủ hàng dồi dào
-      qtyHnMain = 30 + (i * 7) % 65;
-      qtyHnBranch = 5 + (i * 3) % 20;
-      qtyHcmMain = 25 + (i * 5) % 55;
-      qtyHcmBranch = 4 + (i * 2) % 15;
-      qtyDn = 6 + (i * 2) % 18;
-    }
-
-    const configs = [
-      { wh: hnMainWh, loc: locHn, qty: qtyHnMain },
-      { wh: hnBranchWh, loc: null, qty: qtyHnBranch },
-      { wh: hcmMainWh, loc: locHcm, qty: qtyHcmMain },
-      { wh: hcmBranchWh, loc: null, qty: qtyHcmBranch },
-      { wh: dnWh, loc: null, qty: qtyDn },
-    ];
+    const configs: Array<{ wh: WarehouseEntity; qty: number }> = isOutOfStock
+      ? [
+          { wh: whHn1, qty: 0 },
+          { wh: whHcm1, qty: 0 },
+          { wh: whDn, qty: 0 },
+        ]
+      : isLowStock
+        ? [
+            { wh: whHn1, qty: Math.max(1, Math.min(2, threshold - 2)) },
+            { wh: whHcm1, qty: 1 },
+            { wh: whDn, qty: 0 },
+          ]
+        : [
+            { wh: whHn1, qty: 38 + ((i * 11) % 64) },
+            { wh: whHn2, qty: 10 + ((i * 5) % 24) },
+            { wh: whHn3, qty: 6 + ((i * 3) % 16) },
+            { wh: whHcm1, qty: 34 + ((i * 9) % 58) },
+            { wh: whHcm2, qty: 9 + ((i * 4) % 22) },
+            { wh: whHcm3, qty: 7 + ((i * 3) % 18) },
+            { wh: whDn, qty: 12 + ((i * 7) % 28) },
+            { wh: whHp, qty: 8 + ((i * 5) % 20) },
+            { wh: whCt, qty: 6 + ((i * 4) % 17) },
+          ];
 
     for (const cfg of configs) {
       if (!cfg.wh) continue;
+      const locId = pickLoc(cfg.wh.id, i);
+
       let inv = await inventoryRepo.findOne({
         where: {
           warehouse_id: cfg.wh.id,
-          location_id: cfg.loc ? cfg.loc : IsNull(),
+          location_id: locId ? locId : IsNull(),
           product_id: prod.id,
         },
       });
@@ -98,7 +102,7 @@ export async function seedInventory(
       if (!inv) {
         inv = inventoryRepo.create({
           warehouse_id: cfg.wh.id,
-          location_id: cfg.loc,
+          location_id: locId,
           product_id: prod.id,
           quantity: cfg.qty,
         });
@@ -111,7 +115,7 @@ export async function seedInventory(
   }
 
   logger.log(
-    `Tổng cộng: ${savedInventory.length} bản ghi tồn kho được phân bổ chi tiết qua các kho hàng.`,
+    `Tổng cộng: ${savedInventory.length} bản ghi tồn kho được phân bổ chi tiết qua ${warehouses.length} kho hàng.`,
   );
   return savedInventory;
 }

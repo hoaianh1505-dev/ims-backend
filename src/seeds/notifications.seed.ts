@@ -26,55 +26,94 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
 
   const admin = users.find((u) => u.username === 'admin' || u.role === UserRole.ADMIN) || users[0];
   const now = Date.now();
+  const ym = `${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  const minMs = 60 * 1000;
   const hourMs = 3600 * 1000;
 
   const sampleNotifications = [
     {
-      user_id: admin.id,
+      user_id: null,
+      title: 'Cảnh báo hết hàng khẩn cấp',
+      message: 'CPU Intel Core i7 14700K & AMD Ryzen 7 7800X3D đã hết sạch tồn kho trên toàn hệ thống. Vui lòng phê duyệt đơn PO nhập bổ sung!',
+      type: NotificationType.OUT_OF_STOCK,
+      severity: NotificationSeverity.DANGER,
+      is_read: false,
+      created_at: new Date(now - 15 * minMs),
+    },
+    {
+      user_id: null,
+      title: 'Điều chuyển liên kho hoàn tất hôm nay',
+      message: `Phiếu điều chuyển #PDC-${ym}-007 từ Kho Tổng HCM sang Kho Chi nhánh Tân Bình đã cập nhật tồn kho thành công.`,
+      type: NotificationType.STOCK_TRANSACTION,
+      severity: NotificationSeverity.SUCCESS,
+      is_read: false,
+      created_at: new Date(now - 45 * minMs),
+    },
+    {
+      user_id: null,
       title: 'Cảnh báo tồn kho tối thiểu',
-      message: 'Mặt hàng Chuột không dây Logitech MX Master 3S tại Kho Chi nhánh Cần Thơ đã chạm ngưỡng an toàn (còn 2 chiếc).',
+      message: 'Card màn hình ASUS ROG Strix RTX 4070 Ti SUPER chỉ còn 3 chiếc (dưới ngưỡng an toàn 4).',
       type: NotificationType.LOW_STOCK,
       severity: NotificationSeverity.WARNING,
       is_read: false,
-      created_at: new Date(now - 1 * hourMs),
+      created_at: new Date(now - 2 * hourMs),
     },
     {
       user_id: admin.id,
-      title: 'Phiếu nhập kho mới hoàn tất',
-      message: 'Phiếu nhập kho mã #IN-2026-001 (50 đơn vị sản phẩm) từ Synnex FPT đã được cập nhật thành công vào hệ thống.',
+      title: `Đơn mua hàng PO-${ym}-007 đang chờ duyệt`,
+      message: `Nhân viên kho vừa trình duyệt đơn #PO-${ym}-007 nhập bổ sung CPU tồn thấp. Vui lòng kiểm tra và phê duyệt.`,
       type: NotificationType.STOCK_TRANSACTION,
-      severity: NotificationSeverity.SUCCESS,
+      severity: NotificationSeverity.INFO,
+      is_read: false,
+      created_at: new Date(now - 4 * hourMs),
+    },
+    {
+      user_id: null,
+      title: 'Phiên kiểm kê kho đang diễn ra',
+      message: `Phiên kiểm kê #ST-${ym}-004 tại Kho Chi nhánh Cầu Giấy đang được thực hiện bởi đội ngũ thủ kho.`,
+      type: NotificationType.SYSTEM,
+      severity: NotificationSeverity.INFO,
       is_read: false,
       created_at: new Date(now - 5 * hourMs),
     },
     {
-      user_id: admin.id,
-      title: 'Đơn mua hàng PO-2026-002 đã được duyệt',
-      message: 'Quản lý kho đã phê duyệt đơn mua hàng #PO-2026-002 (Nhà cung cấp Digiworld). Dự kiến giao hàng trong 2 ngày tới.',
+      user_id: null,
+      title: 'Phiếu xuất kho bán sỉ thành công',
+      message: `Phiếu xuất kho #PXK-${ym}-031 giao đại lý BK Tech đã được ghi nhận và trừ tồn kho tự động.`,
       type: NotificationType.STOCK_TRANSACTION,
       severity: NotificationSeverity.INFO,
       is_read: true,
-      read_at: new Date(now - 2 * hourMs),
-      created_at: new Date(now - 24 * hourMs),
+      read_at: new Date(now - 1 * hourMs),
+      created_at: new Date(now - 8 * hourMs),
     },
     {
       user_id: admin.id,
-      title: 'Hoàn tất kiểm kê kho định kỳ',
-      message: 'Phiên kiểm kê #ST-2026-001 tại Kho Tổng Hà Nội (Long Biên) đã hoàn thành và cân bằng tồn kho.',
+      title: `Đơn mua hàng PO-${ym}-006 đã được duyệt`,
+      message: `Đơn đặt hàng #PO-${ym}-006 (Digiworld — Kho Chi nhánh Cầu Giấy) đã phê duyệt ngân sách thành công.`,
+      type: NotificationType.STOCK_TRANSACTION,
+      severity: NotificationSeverity.SUCCESS,
+      is_read: true,
+      read_at: new Date(now - 12 * hourMs),
+      created_at: new Date(now - 24 * hourMs),
+    },
+    {
+      user_id: null,
+      title: 'Hoàn tất kiểm kê & cân bằng kho Đà Nẵng',
+      message: `Phiên kiểm kê #ST-${ym}-003 tại Kho Trung chuyển Đà Nẵng đã chốt xong và tự sinh phiếu điều chỉnh tồn kho.`,
       type: NotificationType.SYSTEM,
       severity: NotificationSeverity.SUCCESS,
       is_read: true,
-      read_at: new Date(now - 10 * hourMs),
+      read_at: new Date(now - 20 * hourMs),
       created_at: new Date(now - 48 * hourMs),
     },
     {
       user_id: admin.id,
       title: 'Sao lưu cơ sở dữ liệu định kỳ',
-      message: 'Sao lưu tự động cơ sở dữ liệu PostgreSQL đã hoàn tất thành công lúc 00:00.',
+      message: 'Sao lưu tự động cơ sở dữ liệu PostgreSQL đã hoàn tất an toàn lúc 00:00.',
       type: NotificationType.SYSTEM,
       severity: NotificationSeverity.INFO,
       is_read: true,
-      read_at: new Date(now - 20 * hourMs),
+      read_at: new Date(now - 30 * hourMs),
       created_at: new Date(now - 72 * hourMs),
     },
   ];
@@ -84,6 +123,7 @@ export async function seedNotifications(dataSource: DataSource, logger: Logger):
   for (const nData of sampleNotifications) {
     const notif = notifRepo.create(nData as unknown as NotificationEntity);
     const saved: any = await notifRepo.save(notif);
+    await notifRepo.update(saved.id, { created_at: nData.created_at });
     savedNotifs.push(saved);
   }
 
